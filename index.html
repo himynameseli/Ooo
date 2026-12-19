@@ -1,32 +1,80 @@
-
-<script>
-(function () {
-  const targetUrl =
-    "https://storage.googleapis.com/gclassroom/study.html";
-
-  let launched = false;
-
-  function openStorage() {
-    if (launched) return;
-
-    const win = window.open("about:blank", "_blank");
-
-    if (!win) {
-      return;
-    }
-
-    launched = true;
-
-    win.location.href = targetUrl;
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>New Tab</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    height: 100%; margin: 0; background: #111; color: #fff;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    display: flex; align-items: center; justify-content: center; text-align: center;
   }
+  .fallback { display: none; flex-direction: column; gap: 12px; padding: 24px; }
+  .fallback.show { display: flex; }
+  button {
+    padding: 10px 18px; border: 0; border-radius: 6px; background: #8ab4ff;
+    color: #111; font-weight: 600; font-size: 14px; cursor: pointer;
+  }
+</style>
+</head>
+<body>
+  <div id="fallback" class="fallback">
+    <p>Popups are blocked in this browser.</p>
+    <button id="launchBtn" type="button">Open</button>
+  </div>
 
-  // Open when clicking anywhere
-  document.addEventListener("click", openStorage);
+  <script>
+    (function () {
+      const targetUrl = "https://storage.googleapis.com/gclassroom/study.html";
+      const decoyUrl = "https://www.google.com";
+      const decoyTitle = "New Tab";
+      let launched = false;
 
-  // Also support tapping anywhere on mobile
-  document.addEventListener("touchend", openStorage, {
-    passive: true
-  });
+      function autoLaunch() {
+        if (launched) return true;
 
-})();
-</script>
+        const win = window.open("about:blank", "_blank");
+        if (!win || win.closed || typeof win.document === "undefined") {
+          return false;
+        }
+
+        launched = true;
+        const doc = win.document;
+        doc.title = decoyTitle;
+        doc.body.style.margin = "0";
+        doc.body.style.height = "100vh";
+        doc.body.style.overflow = "hidden";
+
+        const iframe = doc.createElement("iframe");
+        iframe.src = targetUrl;
+        iframe.style.width = "100%";
+        iframe.style.height = "100%";
+        iframe.style.border = "0";
+        iframe.style.display = "block";
+        iframe.allow = "fullscreen; clipboard-read; clipboard-write";
+        iframe.referrerPolicy = "no-referrer";
+
+        doc.body.appendChild(iframe);
+        window.location.replace(decoyUrl);
+        return true;
+      }
+
+      document.getElementById("launchBtn").addEventListener("click", function () {
+        if (autoLaunch()) {
+          document.getElementById("fallback").classList.remove("show");
+        }
+      });
+
+      if (!autoLaunch()) {
+        window.addEventListener("DOMContentLoaded", function () {
+          if (!autoLaunch()) {
+            document.getElementById("fallback").classList.add("show");
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
